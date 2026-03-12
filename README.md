@@ -32,6 +32,9 @@ sure how cross-platform this is yet, but should work on Apple Silicon.
 
 ## Deployment
 
+First, ensure that the IP address in `/etc/nginx/nginx.conf` reflects what is
+shown in AWS. If not, change it. This will require you to restart nginx.
+
 To restart nginx, run `sudo systemctl restart nginx`.
 
 To build the frontend run `bun build --outdir ./static/js --target browser frontend/js/index.tsx`
