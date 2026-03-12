@@ -29,3 +29,15 @@ But make sure that these directories exists and are correct.
 
 Now, run `sudo install.sh` to install necessary dependencies. Note: I'm not
 sure how cross-platform this is yet, but should work on Apple Silicon.
+
+## Deployment
+
+To restart nginx, run `sudo systemctl restart nginx`.
+
+To build the frontend run `bun build --outdir ./static/js --target browser frontend/js/index.tsx`
+
+To run the game, after you `make`, just run the `main` binary, enter new game number
+(to make sure you aren't reusing a game number check any game* directories).
+
+To restart the game in the case of a crash, just run `main` and enter the game
+number you want to resume from.
