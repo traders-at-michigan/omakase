@@ -14,7 +14,7 @@ static std::unordered_set<uint32_t> used_secrets;
 // NOLINTBEGIN (unused-function)
 static std::optional<std::pair<user_t, uint32_t>> handle_register(
     const std::string& username, exchange_t& exchange) {
-  if (user_ids.contains(username)) {
+  if (user_ids.contains(username) || exchange.num_users >= MAX_USERS) {
     return std::nullopt;
   }
   user_t user_id = exchange.register_user();

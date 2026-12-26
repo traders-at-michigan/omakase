@@ -147,3 +147,13 @@ struct leaderboard_entry {
   std::string username;
   price_t value;
 };
+
+enum game_status_t : uint8_t {
+  WAITING = 0,
+  LIVE = 1,
+  ENDED = 2
+};
+
+struct status_response_t {
+  game_status_t status;
+};

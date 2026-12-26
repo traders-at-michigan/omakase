@@ -37,7 +37,6 @@ static void init(int game_number) {
   users_file = std::ofstream(users_filename, std::ios::app);
   messages_file = std::ofstream(messages_filename, std::ios::app);
   secrets_file = std::ofstream(secrets_filename, std::ios::app);
-  leaderboard_file = std::ofstream(leaderboard_filename);
 }
 
 static void log_user(const std::string& username, user_t user_id,
@@ -68,6 +67,7 @@ static void log_message(const std::string_view& message) {
 }
 
 static void log_leaderboard(const std::vector<leaderboard_entry>& leaderboard) {
+  leaderboard_file = std::ofstream(leaderboard_filename);
   if (leaderboard_file.is_open()) {
     leaderboard_file << "place,name,value\n";
     for (size_t i = 0; i < leaderboard.size(); ++i) {

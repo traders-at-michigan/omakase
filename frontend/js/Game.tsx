@@ -258,7 +258,8 @@ const Game = () => {
       if (ws.current !== undefined) {
         return;
       }
-      const wsUrl = `ws://${window.location.host}/ws`;
+      const protocol = window.location.protocol == "https:" ? "wss" : "ws";
+      const wsUrl = `${protocol}://${window.location.host}/ws`;
       ws.current = new WebSocket(wsUrl);
       ws.current.onclose = (e) => {
         console.info("WebSocket closed. Reconnecting...");

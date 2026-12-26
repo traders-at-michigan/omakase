@@ -131,6 +131,12 @@ struct exchange_t {
     if (order.user >= num_users) {
       return "Invalid user.";
     }
+    if (order.asset >= NUM_ASSETS) {
+      return "Invalid asset.";
+    }
+    if (order.side != BID && order.side != ASK) {
+      return "Invalid side.";
+    } 
     if (order.price <= 0) {
       return "Invalid price.";
     }
@@ -140,7 +146,7 @@ struct exchange_t {
     const auto& user_entry = user_entries[order.user];
     switch (order.side) {
       case BID:
-        if (order.price * order.volume > user_entry.buying_power) {
+        if (static_cast<uint64_t>(order.price) * order.volume > user_entry.buying_power) {
           return "Insufficient buying power.";
         }
         break;
@@ -244,8 +250,12 @@ struct exchange_t {
 
   [[nodiscard]] std::optional<order_t> cancel_order(asset_t asset, side_t side,
                                                     order_id_t order_id) {
+    if (asset >= NUM_ASSETS || (side != BID && side != ASK)) {
+      return std::nullopt;
+    }
+
     auto order =
-        heap::remove((side == BID ? bids : asks)[asset], order_id, side);
+        heap::remove((side == BID ? bids : asks)[asset], order_id, side);    
     if (!order.has_value()) {
       return std::nullopt;
     }

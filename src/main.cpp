@@ -6,6 +6,8 @@
 #include <string_view>
 #include <thread>
 #include <tuple>
+#include <atomic>
+#include <cstdlib>
 
 #include <glaze/glaze.hpp>
 #include "App.h"
@@ -33,8 +35,10 @@ constexpr std::string DEFAULT_TOPIC = "default";
 constexpr int IDLE_TIMEOUT = 10;
 const std::string JSON_ENCODE_ERROR = R"({"error": "Error encoding JSON."})";
 
+std::atomic<game_status_t> game_status = WAITING;
+std::atomic<uWS::Loop*> api_loop = nullptr;
+
 exchange_t exchange;
-bool accept = false;
 
 void send_response(uWS::HttpResponse<true>* res, const auto& response) {
   res->end(glz::write_json(response).value_or(JSON_ENCODE_ERROR));
@@ -83,7 +87,7 @@ void handle_register(uWS::HttpResponse<true>* res, uWS::HttpRequest* req) {
   } else {
     send_response(
         res, register_response_t{.error = "User with username \"" + username +
-                                          "\" already exists.",
+                                          "\" already exists or game is full",
                                  .id = std::nullopt,
                                  .secret = std::nullopt});
   }
@@ -150,10 +154,14 @@ outgoing_message_t handle_message(std::string_view message) {
   return response;
 }
 
-us_listen_socket_t* api_socket = nullptr;
+void get_status(uWS::HttpResponse<true>* res, uWS::HttpRequest*) {
+  send_response(res, status_response_t{.status = game_status.load()});
+}
 
 void run_api() {
+  api_loop = uWS::Loop::get();
   uWS::SSLApp app = uWS::SSLApp();
+  app.get("/api/status", get_status);
   app.get(STATE_URL, get_state);
   app.get(LEADERBOARD_URL, get_leaderboard);
   app.post(REGISTER_URL, handle_register);
@@ -169,7 +177,10 @@ void run_api() {
           .message =
               [&app](uWS::WebSocket<true, true, socket_data>* ws,
                      std::string_view message, uWS::OpCode op_code) {
-                if (!accept) {
+                if (game_status != LIVE) {
+                  outgoing_message_t out;
+                  out.error = game_status == WAITING ? "Game hasn't started." : "Game is over.";
+                  ws->send(glz::write_json(out).value_or(JSON_ENCODE_ERROR), op_code);
                   return;
                 }
                 logging::log_message(message);
@@ -187,8 +198,8 @@ void run_api() {
               },
       });
   app.listen(PORT, [](us_listen_socket_t* listen_socket) {
-    if (listen_socket) {
-      api_socket = listen_socket;
+    if (!listen_socket) {
+      std::cerr << "Failed to listen on port " << PORT << "\n";
     }
   });
   app.run();
@@ -225,18 +236,23 @@ int main() {
   while (std::cin >> input && input != "start") {
     std::cout << "Type \"start\" to start the game: ";
   }
-  accept = true;
+  game_status = LIVE;
 
   std::cout << "Type \"end\" to end the game: ";
   while (std::cin >> input && input != "end") {
     std::cout << "Type \"end\" to end the game: ";
   }
-  accept = false;
-  if (api_socket != nullptr) {
-    us_listen_socket_close(0, api_socket);
+  api_loop.load()->defer([] () {
+    game_status = ENDED;
+    logging::log_leaderboard(exchange.get_leaderboard());
+    std::cout << "\nFinal leaderboard saved.\n";
+  });
+
+  std::cout << "Type \"quit\" to shut down: ";
+
+  while (std::cin >> input && input != "quit") {
+    std::cout << "Type \"quit\" to shut down : ";
   }
 
-  logging::log_leaderboard(exchange.get_leaderboard());
-
-  api_thread.join();
+  std::_Exit(0);
 }
