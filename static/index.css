@@ -254,3 +254,19 @@ div.register-container {
   justify-content: center;
   width: 100%;
 }
+
+div.status-banner {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  justify-content: center;
+  padding: 8px;
+  background-color: #7685d1;
+  z-index: 10;
+}
+
+button:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}

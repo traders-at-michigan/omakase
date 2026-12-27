@@ -1,12 +1,14 @@
 import React, { useContext, useState } from "react";
-import { asset_t, message_t, outgoing_message_t, side_t } from "./types";
+import { asset_t, message_t, outgoing_message_t, side_t, game_status_t } from "./types";
 import { SocketContext, UserInfoContext } from "./Game";
+import { GameStatusContext} from "./GameStatus";
 
 const OrderForm = ({ asset }: { asset: asset_t }) => {
   const [price, setPrice] = useState<number>();
   const [volume, setVolume] = useState<number>();
   const [side, setSide] = useState<side_t>(side_t.BID);
   const ws = useContext(SocketContext);
+  const is_live = useContext(GameStatusContext) === game_status_t.LIVE;
   const { userInfo } = useContext(UserInfoContext);
 
   const send_order_message = (e: React.FormEvent) => {
@@ -83,7 +85,7 @@ const OrderForm = ({ asset }: { asset: asset_t }) => {
           onChange={(e) => setVolume(Number(e.target.value))}
           min="1"
         />
-        <button type="submit" className="order">
+        <button type="submit" className="order" disabled={!is_live}>
           ✓
         </button>
       </div>

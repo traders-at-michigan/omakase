@@ -111,3 +111,11 @@ export type leaderboard_entry_t = {
   username: string;
   value: price_t;
 };
+
+export enum game_status_t {
+  WAITING = 0,
+  LIVE = 1,
+  ENDED = 2
+}
+
+export type status_response_t = { status: game_status_t };

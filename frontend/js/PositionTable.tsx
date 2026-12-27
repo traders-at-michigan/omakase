@@ -5,13 +5,16 @@ import {
   outgoing_message_t,
   side_t,
   SYMBOLS,
+  game_status_t,
 } from "./types";
 import { SocketContext, StateContext, UserInfoContext } from "./Game";
+import { GameStatusContext } from "./GameStatus";
 
 const PositionTable = ({ side }: { side: side_t }) => {
   const state = useContext(StateContext);
   const { userInfo } = useContext(UserInfoContext);
   const ws = useContext(SocketContext);
+  const is_live = useContext(GameStatusContext) === game_status_t.LIVE;
 
   if (state === undefined || userInfo === undefined) {
     return <div>Loading...</div>;
@@ -64,6 +67,7 @@ const PositionTable = ({ side }: { side: side_t }) => {
                       send_cancel_message(order);
                     }}
                     className="cancel"
+                    disabled={!is_live}
                   >
                     ×
                   </button>

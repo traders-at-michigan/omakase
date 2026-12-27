@@ -19,6 +19,7 @@ import Portfolio from "./Portfolio";
 import PositionInterface from "./PositionInterface";
 import Leaderboard from "./Leaderboard";
 import SignIn from "./SignIn";
+import { GameStatusContext, StatusBanner, useGameStatus } from "./GameStatus";
 
 export const StateContext = createContext<state_t | undefined>(undefined);
 
@@ -40,6 +41,7 @@ export const TradesContext = createContext<trade_t[]>([]);
 const Game = () => {
   const [userInfo, setUserInfo] = useState<user_info_t>();
   const [state, setState] = useState<state_t>();
+  const status = useGameStatus();
   const [trades, setTrades] = useState<trade_t[]>([]);
 
   useEffect(() => {
@@ -291,6 +293,8 @@ const Game = () => {
       <UserInfoContext.Provider value={{ userInfo, setUserInfo }}>
         <StateContext.Provider value={state}>
           <TradesContext.Provider value={trades}>
+            <GameStatusContext.Provider value={status}>
+            <StatusBanner status={status} />
             <div className="grid-container">
               <AssetInterface asset={asset_t.CALIFORNIA_ROLL} />
               <AssetInterface asset={asset_t.SALMON_NIGIRI} />
@@ -300,6 +304,7 @@ const Game = () => {
               <Portfolio />
               <PositionInterface />
             </div>
+            </GameStatusContext.Provider>
           </TradesContext.Provider>
         </StateContext.Provider>
       </UserInfoContext.Provider>
