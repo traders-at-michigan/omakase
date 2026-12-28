@@ -44,3 +44,6 @@ To run the game, after you `make`, just run the `main` binary, enter new game nu
 
 To restart the game in the case of a crash, just run `main` and enter the game
 number you want to resume from.
+
+## Credits
+Thank you Conner Rose
