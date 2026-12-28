@@ -17,7 +17,6 @@ const Leaderboard = () => {
       })
       .catch((error) => {
         console.error(error);
-        fetch_leaderboard();
       });
   };
 

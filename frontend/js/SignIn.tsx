@@ -15,7 +15,7 @@ const SignIn = () => {
     ) {
       return;
     }
-    fetch(`/api/register?username=${username}`, {
+    fetch(`/api/register?username=${encodeURIComponent(username)}`, {
       method: "POST",
     })
       .then((response) => {
@@ -25,6 +25,7 @@ const SignIn = () => {
       .then((data) => {
         if (data.error !== undefined) {
           alert(data.error);
+          return;
         }
         localStorage.setItem("username", username);
         localStorage.setItem("secret", String(data.secret));
