@@ -7,7 +7,7 @@ import {
   message_t,
   order_id_t,
   order_t,
-  register_response_t,
+  me_response_t,
   side_t,
   state_response_t,
   state_t,
@@ -44,37 +44,12 @@ const Game = () => {
   const status = useGameStatus();
   const [trades, setTrades] = useState<trade_t[]>([]);
 
-  useEffect(() => {
-    const username = localStorage.getItem("username");
-    const secret = localStorage.getItem("secret");
-    if (username === null || secret === null) {
-      return;
-    }
-
-    fetch(`api/sign_in?username=${username}&secret=${secret}`, {
-      method: "POST",
-    })
-      .then((response) => {
-        if (!response.ok) throw Error(response.statusText);
-        return response.json() as Promise<register_response_t>;
-      })
-      .then((data) => {
-        if (data.error !== undefined) {
-          localStorage.removeItem("username");
-          localStorage.removeItem("secret");
-          throw Error(data.error);
-        }
-        setUserInfo({ user_id: Number(data.id), username: username });
-      })
-      .catch((err) => console.error(err));
-  }, []);
-
   const fetch_state = () => {
     if (userInfo === undefined) {
       return;
     }
 
-    fetch(`/api/state?user=${userInfo.user_id}`)
+    fetch("/api/state")
     .then((response) => {
       if (!response.ok) throw Error(response.statusText);
       return response.json() as Promise<state_response_t>;
@@ -104,6 +79,30 @@ const Game = () => {
   useEffect(() => {
     fetch_state();
   }, [userInfo]);
+  
+  const [needsUsername, setNeedsUsername] = useState(false);
+  const fetch_me = () => {
+    fetch("/api/me")
+    .then((response) => {
+      if (!response.ok) throw Error(response.statusText);
+      return response.json() as Promise<me_response_t>;
+    })
+    .then((data) => {
+      if (data.error !== undefined) throw Error(data.error);
+      if (data.id === undefined || data.username === undefined) {
+        setNeedsUsername(true);
+        return;
+      }
+      setUserInfo({ user_id: data.id, username: data.username });
+    })
+    .catch((error) => {
+      console.error(error);
+      setTimeout(fetch_me, 2000);
+    });
+  };
+  useEffect(() => {
+    fetch_me();
+  }, []);
 
   const settle_trades = (state: state_t, trades: trade_t[]) => {
     for (const trade of trades) {
@@ -312,10 +311,12 @@ const Game = () => {
         </StateContext.Provider>
       </UserInfoContext.Provider>
     </SocketContext.Provider>
-  ) : (
+  ) : needsUsername ? (
     <UserInfoContext.Provider value={{ userInfo, setUserInfo }}>
       <SignIn />
     </UserInfoContext.Provider>
+  ) : (
+    <div>Loading...</div>
   );
 };
 

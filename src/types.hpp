@@ -109,10 +109,10 @@ struct state_t {
   std::array<std::vector<order_t>, NUM_ASSETS> asks;
 };
 
-struct register_response_t {
+struct me_response_t {
   std::optional<std::string> error;
   std::optional<user_t> id;
-  std::optional<uint32_t> secret;
+  std::optional<std::string> username;
 };
 
 struct state_response_t {

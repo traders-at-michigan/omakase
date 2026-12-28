@@ -1,5 +1,5 @@
 import React, { useContext, useState } from "react";
-import { register_response_t } from "./types";
+import { me_response_t } from "./types";
 import { UserInfoContext } from "./Game";
 
 const SignIn = () => {
@@ -20,15 +20,13 @@ const SignIn = () => {
     })
       .then((response) => {
         if (!response.ok) throw Error(response.statusText);
-        return response.json() as Promise<register_response_t>;
+        return response.json() as Promise<me_response_t>;
       })
       .then((data) => {
         if (data.error !== undefined) {
           alert(data.error);
           return;
         }
-        localStorage.setItem("username", username);
-        localStorage.setItem("secret", String(data.secret));
         setUserInfo({ user_id: Number(data.id), username: username });
       })
       .catch((err) => console.error(err));

@@ -64,10 +64,10 @@ export type user_entry_t = {
   selling_power: [number, number, number, number];
 };
 
-export type register_response_t = {
+export type me_response_t = {
   error: string | undefined;
   id: user_t | undefined;
-  secret: number | undefined;
+  username: string | undefined;
 };
 
 export type state_response_t = {

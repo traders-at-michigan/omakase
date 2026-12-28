@@ -5,7 +5,6 @@
 #include <cassert>
 #include <cstdint>
 #include <optional>
-#include <random>
 #include <unordered_map>
 #include <vector>
 #include <deque>
@@ -15,11 +14,13 @@
 
 namespace auth {
 static std::unordered_map<user_t, std::string> usernames;
+/*
 static std::unordered_map<std::string, user_t> user_ids;
 static std::unordered_map<std::string, uint32_t> user_secrets;
 
 static std::default_random_engine re(0);
 static std::uniform_int_distribution<uint32_t> dist;
+*/
 }  // namespace auth
 
 struct exchange_t {
@@ -256,14 +257,19 @@ struct exchange_t {
     return result;
   }
 
-  [[nodiscard]] std::optional<order_t> cancel_order(asset_t asset, side_t side,
+  [[nodiscard]] std::optional<order_t> cancel_order(user_t user, asset_t asset, side_t side,
                                                     order_id_t order_id) {
     if (asset >= NUM_ASSETS || (side != BID && side != ASK)) {
       return std::nullopt;
     }
 
-    auto order =
-        heap::remove((side == BID ? bids : asks)[asset], order_id, side);    
+    auto &orders = (side == BID ? bids : asks)[asset];
+    auto found = std::ranges::find(orders, order_id, &order_t::id);
+    if (found == orders.end() || found->user != user) {
+      return std::nullopt;
+    }
+    auto order = heap::remove(orders, order_id, side);
+
     if (!order.has_value()) {
       return std::nullopt;
     }

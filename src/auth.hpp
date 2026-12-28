@@ -5,37 +5,54 @@
 #include <random>
 #include <unordered_map>
 #include <unordered_set>
+#include <algorithm>
+#include <cctype>
 
 #include "exchange.hpp"
 #include "types.hpp"
 
 namespace auth {
-static std::unordered_set<uint32_t> used_secrets;
-// NOLINTBEGIN (unused-function)
-static std::optional<std::pair<user_t, uint32_t>> handle_register(
-    const std::string& username, exchange_t& exchange) {
-  if (user_ids.contains(username) || exchange.num_users >= MAX_USERS) {
+static std::unordered_map<std::string, user_t> email_ids;
+//// NOLINTBEGIN (unused-function)
+static std::optional<user_t> find_user(const std::string &email) {
+  auto it = email_ids.find(email);
+  if (it == email_ids.end()) {
     return std::nullopt;
   }
-  user_t user_id = exchange.register_user();
-  usernames[user_id] = username;
-  user_ids[username] = user_id;
-  uint32_t secret = dist(re);
-  while (used_secrets.contains(secret)) {
-    secret = dist(re);
-  }
-  used_secrets.insert(secret);
-  user_secrets[username] = secret;
-  return std::make_pair(user_id, user_secrets[username]);
+  return it->second;
 }
 
-static std::optional<user_t> sign_in(const std::string& username,
-                                     uint32_t secret) {
-  if (!user_secrets.contains(username) || user_secrets[username] != secret) {
-    return std::nullopt;
-  }
-  return user_ids[username];
+static bool is_valid_username(const std::string &username) {
+  return !username.empty() && username.size() <= 20 && std::ranges::all_of(username, [](unsigned char c) {
+    return std::isalnum(c) || c == '_';
+  });
 }
-// NOLINTEND (unused-function)
+
+// returns error message, or nullopt if it works
+static std::optional<std::string> handle_register(const std::string &email, const std::string &username, exchange_t &exchange) {
+  if (email.empty()) {
+    return "not logged in";
+  }
+  if (email_ids.contains(email)) {
+    return "you already have an account";
+  }
+  if (!is_valid_username(username)) {
+    return "Username needs to be 1-20 letters, numbers, or underscores";
+  }
+  for (const auto &[id, taken] : usernames) {
+    if (taken == username) {
+      return "Username is taken";
+    }
+  }
+  if(exchange.num_users >= MAX_USERS) {
+    return "Game is full";
+  }
+
+  user_t user = exchange.register_user();
+  email_ids[email] = user;
+  usernames[user] = username;
+  return std::nullopt;
+}
+//// NOLINTEND (unused-function)
 
 };  // namespace auth

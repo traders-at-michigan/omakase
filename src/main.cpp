@@ -1,4 +1,3 @@
-#include <charconv>
 #include <cstdint>
 #include <iostream>
 #include <optional>
@@ -21,13 +20,15 @@
 // API endpoints
 const std::string STATE_URL = "/api/state";
 const std::string REGISTER_URL = "/api/register";
-const std::string SIGN_IN_URL = "/api/sign_in";
+const std::string ME_URL = "/api/me";
 const std::string LEADERBOARD_URL = "/api/leaderboard";
 
 constexpr int PORT = 3000;
 
 // per-socket information, if we need it
-struct socket_data {};
+struct socket_data {
+  user_t user;
+};
 
 // default "topic" that websockets can subscribe to
 constexpr std::string DEFAULT_TOPIC = "default";
@@ -44,31 +45,36 @@ void send_response(uWS::HttpResponse<true>* res, const auto& response) {
   res->end(glz::write_json(response).value_or(JSON_ENCODE_ERROR));
 }
 
-void get_state(uWS::HttpResponse<true>* res, uWS::HttpRequest* req) {
-  user_t user{0};
-  auto user_str = req->getQuery("user");
-  if (user_str.empty()) {
-    send_response(res, state_response_t{
-                           .error = "Must include user header",
-                           .user_entry = std::nullopt,
-                           .bids = std::nullopt,
-                           .asks = std::nullopt,
-                       });
+std::string get_email(uWS::HttpRequest *req) {
+  return std::string(req->getHeader("x-email"));
+}
+
+me_response_t make_me_response(const std::string &email) {
+  me_response_t response;
+  if (email.empty()) {
+    response.error = "Not logged in";
+    return response;
+  }
+  response.id = auth::find_user(email);
+  if (response.id.has_value()) {
+    response.username = auth::usernames[*response.id];
+  }
+  return response;
+}
+
+void get_me(uWS::HttpResponse<true> *res, uWS::HttpRequest *req) {
+  send_response(res, make_me_response(get_email(req)));
+}
+
+void get_state(uWS::HttpResponse<true> *res, uWS::HttpRequest *req) {
+  auto user = auth::find_user(get_email(req));
+  if (!user.has_value()) {
+    state_response_t response;
+    response.error = "Not registered.";
+    send_response(res, response);
     return;
   }
-  auto parse_result =
-      std::from_chars(user_str.data(), user_str.data() + user_str.size(), user);
-  if (parse_result.ec == std::errc::invalid_argument) {
-    send_response(res, state_response_t{
-                           .error = "User id parse error: " +
-                                    std::string(parse_result.ptr),
-                           .user_entry = std::nullopt,
-                           .bids = std::nullopt,
-                           .asks = std::nullopt,
-                       });
-    return;
-  }
-  send_response(res, exchange.get_state(user));
+  send_response(res, exchange.get_state(*user));
 }
 
 void get_leaderboard(uWS::HttpResponse<true>* res,
@@ -77,47 +83,20 @@ void get_leaderboard(uWS::HttpResponse<true>* res,
 }
 
 void handle_register(uWS::HttpResponse<true>* res, uWS::HttpRequest* req) {
+  auto email = get_email(req);
   auto username = std::string(req->getQuery("username"));
-  auto info = auth::handle_register(username, exchange);
-  if (info.has_value()) {
-    logging::log_user(username, info->first, info->second);
-    send_response(res, register_response_t{.error = std::nullopt,
-                                           .id = info->first,
-                                           .secret = info->second});
-  } else {
-    send_response(
-        res, register_response_t{.error = "User with username \"" + username +
-                                          "\" already exists or game is full",
-                                 .id = std::nullopt,
-                                 .secret = std::nullopt});
-  }
-}
-
-void handle_sign_in(uWS::HttpResponse<true>* res, uWS::HttpRequest* req) {
-  auto username = std::string(req->getQuery("username"));
-  auto secret_str = req->getQuery("secret");
-  uint32_t secret{};
-  auto parse_result = std::from_chars(
-      secret_str.data(), secret_str.data() + secret_str.size(), secret);
-  if (parse_result.ec == std::errc::invalid_argument) {
-    send_response(res, register_response_t{.error = "Secret parse error",
-                                           .id = std::nullopt,
-                                           .secret = std::nullopt});
+  auto error = auth::handle_register(email, username, exchange);
+  if (error.has_value()) {
+    me_response_t response;
+    response.error = error;
+    send_response(res, response);
     return;
   }
-  auto id = auth::sign_in(username, secret);
-  if (id.has_value()) {
-    send_response(res,
-                  register_response_t{
-                      .error = std::nullopt, .id = id, .secret = std::nullopt});
-  } else {
-    send_response(res, register_response_t{.error = "Error signing in",
-                                           .id = std::nullopt,
-                                           .secret = std::nullopt});
-  }
+  logging::log_user(email, username);
+  send_response(res, make_me_response(email));
 }
 
-outgoing_message_t handle_message(std::string_view message) {
+outgoing_message_t handle_message(user_t user, std::string_view message) {
   incoming_message_t incoming;
   auto ec = glz::read_json(incoming, message);
   outgoing_message_t response;
@@ -131,6 +110,7 @@ outgoing_message_t handle_message(std::string_view message) {
         response.error = "Must provide order field";
         break;
       }
+      incoming.order->user = user;
       response.order_result = exchange.place_order(incoming.order.value());
       response.type = message_t::ORDER;
       if (response.order_result->error.has_value()) {
@@ -143,7 +123,7 @@ outgoing_message_t handle_message(std::string_view message) {
         break;
       }
       response.cancelled =
-          exchange.cancel_order(incoming.cancel->asset, incoming.cancel->side,
+          exchange.cancel_order(user, incoming.cancel->asset, incoming.cancel->side,
                                 incoming.cancel->order_id);
       response.type = message_t::CANCEL;
       if (!response.cancelled.has_value()) {
@@ -165,11 +145,26 @@ void run_api() {
   app.get(STATE_URL, get_state);
   app.get(LEADERBOARD_URL, get_leaderboard);
   app.post(REGISTER_URL, handle_register);
-  app.post(SIGN_IN_URL, handle_sign_in);
+  app.get(ME_URL, get_me);
   app.ws<socket_data>(
       "/ws",
       {
           .idleTimeout = IDLE_TIMEOUT,
+          .upgrade =
+              [](uWS::HttpResponse<true>*res, uWS::HttpRequest *req,
+                us_socket_context_t *context) {
+                  auto user = auth::find_user(get_email(req));
+                  if (!user.has_value()) {
+                    res->writeStatus("401 Unauthroized")->end();
+                    return;
+                  }
+                  res->upgrade<socket_data>(
+                    {.user = *user}, req->getHeader("sec-websocket-key"),
+                    req->getHeader("sec-websocket-protocol"),
+                    req->getHeader("sec-websocket-extensions"),
+                    context
+                  );
+                },
           .open =
               [](uWS::WebSocket<true, true, socket_data>* ws) {
                 ws->subscribe(DEFAULT_TOPIC);
@@ -183,8 +178,12 @@ void run_api() {
                   ws->send(glz::write_json(out).value_or(JSON_ENCODE_ERROR), op_code);
                   return;
                 }
-                logging::log_message(message);
-                outgoing_message_t outgoing = handle_message(message);
+                if (message.find('\n') != std::string_view::npos) {
+                  return;
+                }
+                user_t user = ws->getUserData()->user;
+                logging::log_message(user, message);
+                outgoing_message_t outgoing = handle_message(user, message);
                 if (outgoing.error.has_value()) {
                   ws->send(
                       glz::write_json(outgoing).value_or(JSON_ENCODE_ERROR),
@@ -197,7 +196,7 @@ void run_api() {
                 }
               },
       });
-  app.listen(PORT, [](us_listen_socket_t* listen_socket) {
+  app.listen("127.0.0.1", PORT, [](us_listen_socket_t* listen_socket) {
     if (!listen_socket) {
       std::cerr << "Failed to listen on port " << PORT << "\n";
     }
@@ -214,9 +213,10 @@ int main() {
   // replay users
   std::ifstream users(logging::users_filename);
   if (users.is_open()) {
+    std::string email;
     std::string username;
-    while (getline(users, username)) {
-      auth::handle_register(username, exchange);
+    while (users >> email >> username) {
+      std::ignore = auth::handle_register(email, username, exchange);
     }
   }
 
@@ -225,7 +225,12 @@ int main() {
   if (messages.is_open()) {
     std::string message;
     while (getline(messages, message)) {
-      std::ignore = handle_message(message);
+      auto space = message.find(' ');
+      if (space == std::string::npos) {
+        continue;
+      }
+      auto user = static_cast<user_t>(std::stoi(message.substr(0, space)));
+      std::ignore = handle_message(user, message.substr(space + 1));
     }
   }
 
