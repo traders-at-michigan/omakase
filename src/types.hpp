@@ -8,6 +8,7 @@
 
 static constexpr int NUM_ASSETS = 4;
 static constexpr int MAX_USERS = 150;
+static constexpr int MAX_RECENT_TRADES = 1000;
 
 using user_t = uint8_t;
 using order_id_t = uint32_t;
@@ -119,6 +120,7 @@ struct state_response_t {
   std::optional<user_entry_t> user_entry;
   std::optional<std::array<std::vector<order_t>, NUM_ASSETS>> bids;
   std::optional<std::array<std::vector<order_t>, NUM_ASSETS>> asks;
+  std::optional<std::vector<trade_t>> trades = std::nullopt;
 };
 
 enum message_t : uint8_t {

@@ -75,6 +75,7 @@ export type state_response_t = {
   user_entry: user_entry_t | undefined;
   bids: [order_t[], order_t[], order_t[], order_t[]] | undefined;
   asks: [order_t[], order_t[], order_t[], order_t[]] | undefined;
+  trades: trade_t[] | undefined;
 };
 
 export type user_info_t = {

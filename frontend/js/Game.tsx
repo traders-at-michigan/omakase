@@ -69,42 +69,39 @@ const Game = () => {
       .catch((err) => console.error(err));
   }, []);
 
-  useEffect(() => {
+  const fetch_state = () => {
     if (userInfo === undefined) {
       return;
     }
 
-    const fetch_state = () => {
-      fetch(`/api/state?user=${userInfo.user_id}`)
-        .then((response) => {
-          if (!response.ok) throw Error(response.statusText);
-          return response.json() as Promise<state_response_t>;
-        })
-        .then((data) => {
-          if (data.error !== undefined) throw Error(data.error);
-          if (
-            data.user_entry === undefined ||
-            data.bids === undefined ||
-            data.asks === undefined
-          ) {
-            throw Error("undefined response");
-          }
-          setState({
-            user_entry: data.user_entry,
-            orders: [...data.bids.flat(), ...data.asks.flat()].reduce(
-              (acc: { [id: order_id_t]: order_t }, order: order_t) => {
-                acc[order.id] = order;
-                return acc;
-              },
-              {},
-            ),
-          });
-        })
-        .catch((error) => {
-          console.error(error);
-          fetch_state();
-        });
-    };
+    fetch(`/api/state?user=${userInfo.user_id}`)
+    .then((response) => {
+      if (!response.ok) throw Error(response.statusText);
+      return response.json() as Promise<state_response_t>;
+    })
+    .then((data) => {
+      if (data.error !== undefined) throw Error(data.error);
+      if (data.user_entry === undefined || data.bids === undefined || data.asks === undefined) {
+        throw Error("undefined response");
+      }
+
+      setTrades(data.trades ?? []);
+      setState({
+        user_entry: data.user_entry,
+        orders: [...data.bids.flat(), ...data.asks.flat()].reduce(
+          (acc: { [id: order_id_t]: order_t }, order: order_t) => {
+            acc[order.id] = order;
+            return acc;
+          },{}
+        ),
+      });
+    })
+    .catch((error) => {
+      console.error(error);
+      setTimeout(fetch_state, 2000);
+    });
+  };
+  useEffect(() => {
     fetch_state();
   }, [userInfo]);
 
@@ -113,8 +110,12 @@ const Game = () => {
       const matched_order = state.orders[trade.order_id];
       if (matched_order === undefined) {
         console.error(`Order with id ${trade.order_id} not found`);
+        continue
       }
-      delete state.orders[trade.order_id];
+      matched_order.volume -= trade.volume;
+      if (matched_order.volume === 0) {
+        delete state.orders[trade.order_id];
+      }
       const taker =
         matched_order.side === side_t.BID ? trade.seller : trade.buyer;
       const maker =
@@ -272,8 +273,10 @@ const Game = () => {
         }
         delete ws.current;
         ws.current = undefined;
-        connect();
+        setTimeout(connect, 2000);
       };
+
+      ws.current.onopen = fetch_state;
       ws.current.onmessage = (e) => {
         handle_message(JSON.parse(e.data) as incoming_message_t);
       };

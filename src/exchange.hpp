@@ -8,6 +8,7 @@
 #include <random>
 #include <unordered_map>
 #include <vector>
+#include <deque>
 
 #include "heap.hpp"
 #include "types.hpp"
@@ -28,6 +29,7 @@ struct exchange_t {
   std::array<user_entry_t, MAX_USERS> user_entries = {};
   std::array<std::vector<order_t>, NUM_ASSETS> bids = {};
   std::array<std::vector<order_t>, NUM_ASSETS> asks = {};
+  std::deque<trade_t> recent_trades;
 
   [[nodiscard]] price_t get_portfolio_value(user_t user) const {
     if (user >= num_users) {
@@ -74,6 +76,7 @@ struct exchange_t {
         .user_entry = user_entries[user],
         .bids = bids,
         .asks = asks,
+        .trades = std::vector<trade_t>(recent_trades.begin(), recent_trades.end()),
     };
   }
 
@@ -244,6 +247,11 @@ struct exchange_t {
     }
     for (const auto& trade : result.trades) {
       execute_trade(order, trade);
+      recent_trades.push_back(trade);
+      if (recent_trades.size() > MAX_RECENT_TRADES) {
+        recent_trades.pop_front();
+      }
+
     }
     return result;
   }

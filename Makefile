@@ -22,7 +22,7 @@ frontend:
 uSockets:
 	$(MAKE) -C uWebSockets/uSockets
 
-%: $(SRC_DIR)/%.cpp
+%: $(SRC_DIR)/%.cpp $(wildcard $(SRC_DIR)/*.hpp)
 	$(CXX) $(CXXFLAGS) $(IFLAGS) $< $(LDFLAGS) -o $@
 
 clean:
