@@ -270,3 +270,73 @@ button:disabled {
   opacity: 0.3;
   cursor: not-allowed;
 }
+
+div.board {
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100vh;
+  padding: 5vh 5vw;
+}
+
+h1.board-header {
+  margin: 0;
+  font-size: 5vh;
+  font-weight: normal;
+  text-shadow: 0 0 10px #a9a4ff;
+}
+
+span.board-status {
+  margin: 1.5vh 0 4vh;
+  padding: 0.6vh 2vh;
+  font-size: 2vh;
+  border: 1px solid #7685d1;
+  border-radius: 3vh;
+  color: #a9a4ff;
+}
+
+span.status-1 {
+  border-color: #5fd38a;
+  color: #5fd38a;
+}
+
+div.board-players {
+  display: grid;
+  grid-template-columns: minmax(0, 80vh);
+  grid-template-rows: repeat(10, 7vh);
+  width: 100%;
+  justify-content: center;
+}
+
+div.board-row {
+  align-items: center;
+  padding: 0 1vh;
+  font-size: 2.8vh;
+  border-bottom: 1px solid #3a3a48;
+}
+
+span.board-rank {
+  width: 7vh;
+  color: #8a8a9a  
+}
+
+span.board-name {
+  flex: 1;
+  overflow: hidden;
+  margin-right: 2vh;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+div.rank-1 span {
+  color: #ffd166;
+}
+
+div.rank-2 span {
+  color: #cfd6e4;
+}
+
+div.rank-3 span {
+  color: #e0a06e;
+}

@@ -1,12 +1,15 @@
 #pragma once
 
 #include <cstdint>
+#include <cstdlib>
 #include <optional>
 #include <random>
 #include <unordered_map>
 #include <unordered_set>
 #include <algorithm>
 #include <cctype>
+#include <fstream>
+#include <string>
 
 #include "exchange.hpp"
 #include "types.hpp"
@@ -20,6 +23,22 @@ static std::optional<user_t> find_user(const std::string &email) {
     return std::nullopt;
   }
   return it->second;
+}
+
+static bool is_admin(const std::string &email) {
+  const char *home = std::getenv("HOME");
+  if (email.empty() || home == nullptr) {
+    return false;
+  }
+
+  std::ifstream admins(std::string(home) + "/.omakase/admins.txt");
+  std::string admin;
+  while(admins >> admin) {
+    if (admin == email) {
+      return true;
+    }
+  }
+  return false;
 }
 
 static bool is_valid_username(const std::string &username) {

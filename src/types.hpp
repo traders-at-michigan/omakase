@@ -113,6 +113,7 @@ struct me_response_t {
   std::optional<std::string> error;
   std::optional<user_t> id;
   std::optional<std::string> username;
+  bool is_admin = false;
 };
 
 struct state_response_t {

@@ -57,8 +57,11 @@ struct exchange_t {
         res, [](const leaderboard_entry& lhs, const leaderboard_entry& rhs) {
           return lhs.value > rhs.value;
         });
-    for (uint32_t rank = 1; rank <= num_users; ++rank) {
-      res[rank - 1].rank = rank;
+    
+    // tied playesr share a rank, and then the person after that is +1, so like 2 2 4
+    for (uint32_t i = 0; i < num_users; i++) {
+      bool tied = (i > 0) && (res[i].value == res[i - 1].value);
+      res[i].rank = tied ? res[i - 1].rank : i + 1;
     }
     return res;
   }

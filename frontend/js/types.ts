@@ -68,6 +68,7 @@ export type me_response_t = {
   error: string | undefined;
   id: user_t | undefined;
   username: string | undefined;
+  is_admin: boolean;
 };
 
 export type state_response_t = {

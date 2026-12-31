@@ -65,7 +65,7 @@ static void log_leaderboard(const std::vector<leaderboard_entry>& leaderboard) {
     leaderboard_file << "place,name,value\n";
     for (size_t i = 0; i < leaderboard.size(); ++i) {
       const auto& entry = leaderboard[i];
-      leaderboard_file << i + 1 << ',' << entry.username << ',' << entry.value
+      leaderboard_file << entry.rank << ',' << entry.username << ',' << entry.value
                        << '\n';
     }
     leaderboard_file.flush();

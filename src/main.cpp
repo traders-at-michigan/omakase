@@ -51,6 +51,8 @@ std::string get_email(uWS::HttpRequest *req) {
 
 me_response_t make_me_response(const std::string &email) {
   me_response_t response;
+  response.is_admin = auth::is_admin(email);
+
   if (email.empty()) {
     response.error = "Not logged in";
     return response;
